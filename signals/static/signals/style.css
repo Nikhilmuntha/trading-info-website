@@ -1,0 +1,108 @@
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6f9;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    width: 90%;
+    margin: 40px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+h1 {
+    color: #1f2937;
+}
+
+p {
+    color: #4b5563;
+}
+
+.signals-table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.signals-table th,
+.signals-table td {
+    border: 1px solid #e5e7eb;
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 14px;
+    white-space: normal;
+    word-break: break-word;
+}
+
+.signals-table th {
+    background-color: #e5e7eb;
+    font-weight: bold;
+}
+
+.signals-table tr:nth-child(even) {
+    background-color: #f9fafb;
+}
+
+.signals-table tr:hover {
+    background-color: #eef2f7;
+}
+
+/* Signals table header: clean, readable, sticky */
+.signals-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 650;
+    font-size: 14px;
+    letter-spacing: normal;
+    text-transform: none;
+    padding: 12px 14px;
+    vertical-align: middle;
+    white-space: normal;
+    text-align: left;
+    border-bottom: 1px solid #d1d9e6;
+}
+
+.signals-table thead th:not(:last-child) {
+    border-right: 1px solid #e2e8f0;
+}
+
+/* Keep numeric headers centered for scanability */
+.signals-table thead th.num-col {
+    text-align: center;
+}
+
+body.dark-mode .signals-table thead th {
+    background: #111827;
+    color: #e5e7eb;
+    border-bottom: 1px solid #374151;
+}
+
+body.dark-mode .signals-table thead th:not(:last-child) {
+    border-right: 1px solid #374151;
+}
+
+.table-wrapper,
+.table-container,
+.table-scroll,
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+}
+
+.table-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+@media (max-width: 767.98px) {
+    .table-scroll {
+        overflow-x: auto;
+    }
+}

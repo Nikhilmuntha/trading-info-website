@@ -1,0 +1,1425 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stock Signals</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="{% static 'signals/favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'signals/style.css' %}">
+<style>
+:root {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --text: #0f172a;
+    --muted: #475569;
+    --line: #dbe2ea;
+    --line-strong: #c8d1dc;
+    --header-bg: #e9eef4;
+    --buy-bg: #e9f5ee;
+    --buy-text: #1f6b44;
+    --hold-bg: #f6f1df;
+    --hold-text: #7a6400;
+    --exit-bg: #f8e7e7;
+    --exit-text: #8a2e2e;
+    --profit: #1f7a45;
+    --loss: #a33333;
+    --neutral: #64748b;
+    --focus: #365f88;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.container {
+    width: 100%;
+    max-width: 1680px !important;
+    padding: 18px 20px 24px !important;
+}
+
+h1.h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    color: #111827;
+}
+
+.market-regime-banner {
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-left: 4px solid #52627a;
+    border-radius: 6px;
+    background: #f0f3f7;
+}
+
+.market-regime-bull {
+    border-left-color: #2f6f4f;
+}
+
+.market-regime-bear {
+    border-left-color: #8d4040;
+}
+
+.market-regime-volatile {
+    border-left-color: #4f5f78;
+}
+
+.market-regime-title {
+    margin: 0 0 3px 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+}
+
+.market-regime-subtitle {
+    margin: 0;
+    font-size: 0.79rem;
+    line-height: 1.3;
+    color: #1f2937;
+}
+
+.market-regime-core {
+    margin: 0 0 6px 0;
+    font-size: 0.8rem;
+    color: #1f2937;
+}
+
+.market-regime-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px 6px;
+}
+
+.market-regime-tile {
+    background: #e9eef4;
+    border: 1px solid #d4dde8;
+    border-radius: 6px;
+    padding: 4px 6px;
+    min-height: 34px;
+    min-width: 74px;
+    max-width: 132px;
+    width: auto;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+
+.market-regime-tile-label {
+    margin: 0;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #6b7280;
+    line-height: 1.15;
+}
+
+.market-regime-tile-value {
+    margin: 1px 0 0 0;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+}
+
+.market-regime-tile-reason {
+    max-width: 220px;
+    min-width: 110px;
+}
+
+.strategy-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.strategy-summary-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 11px;
+    min-height: 104px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.strategy-summary-title {
+    margin: 0 0 6px 0;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+}
+
+.strategy-summary-line {
+    margin: 1px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.79rem;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.strategy-summary-value {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.strategy-summary-pnl.pos {
+    color: var(--profit);
+}
+
+.strategy-summary-pnl.neg {
+    color: var(--loss);
+}
+
+.strategy-summary-pnl.neu {
+    color: var(--neutral);
+}
+
+.card {
+    background: var(--surface) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+}
+
+.card-header {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--line) !important;
+    padding: 10px 12px !important;
+}
+
+.card-body {
+    background: var(--surface) !important;
+    padding: 10px 12px !important;
+}
+
+.trade-form-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.trade-form-head h2 {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #334155;
+}
+
+.trade-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+}
+
+.trade-grid label,
+.form-label {
+    margin-bottom: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #4b5563;
+}
+
+.actions {
+    display: flex;
+    align-items: end;
+    gap: 6px;
+}
+
+.form-control,
+.form-select,
+input[type="text"],
+input[type="number"],
+input[type="date"],
+select {
+    min-height: 34px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 6px 8px;
+    font-size: 0.82rem;
+}
+
+.form-control:focus,
+.form-select:focus,
+input:focus,
+select:focus {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 2px rgba(54, 95, 136, 0.12);
+}
+
+.disabled-inputs input,
+input:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    border-color: #d4dde7;
+    cursor: not-allowed;
+}
+
+.btn {
+    border-radius: 4px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    padding: 6px 10px !important;
+    line-height: 1.2 !important;
+    box-shadow: none !important;
+}
+
+.btn-primary {
+    color: #fff !important;
+    background-color: #2f5f86 !important;
+    border-color: #2f5f86 !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: #284f6f !important;
+    border-color: #284f6f !important;
+}
+
+.btn-outline-secondary,
+.btn-outline-info,
+.btn-outline-success {
+    color: #334155 !important;
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-info:hover,
+.btn-outline-success:hover {
+    color: #0f172a !important;
+    background: #eef2f7 !important;
+    border-color: #b7c4d4 !important;
+}
+
+.strategy-filter-wrap {
+    margin: 12px 0 10px;
+}
+
+.strategy-filter-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.strategy-filter-control {
+    width: 280px;
+    max-width: 100%;
+}
+
+.signals-search-wrap {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.signals-search-input {
+    width: 100%;
+    max-width: 360px;
+}
+
+.table-scroll,
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+}
+
+.table-scroll {
+    max-height: 72vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-radius: 0 0 6px 6px;
+    background: var(--surface);
+}
+
+.signals-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 0.78rem;
+}
+
+.signals-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--header-bg);
+    color: #111827;
+    border-bottom: 1px solid var(--line-strong);
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 8px 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sortable-col {
+    cursor: pointer;
+    user-select: none;
+}
+
+.sort-indicator {
+    margin-left: 4px;
+    font-size: 0.68rem;
+    opacity: 0.7;
+}
+
+.signals-table th,
+.signals-table td {
+    color: #0f172a;
+    border-bottom: 1px solid #e7edf4;
+    padding: 7px 9px;
+    vertical-align: middle;
+    height: 36px;
+    min-height: 36px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.signals-table tbody tr:nth-child(even) > td {
+    background: #fcfdff;
+}
+
+.signals-table tbody tr:hover > td {
+    background: #eef3f9;
+}
+
+.signals-table .text-col {
+    text-align: left;
+}
+
+.signals-table .num-col,
+.signals-table .num-cell {
+    text-align: right;
+    font-family: "SF Mono", "Consolas", "Menlo", monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.signals-table th.strategy-col,
+.signals-table td.strategy-col {
+    width: 116px;
+}
+
+.signals-table th.stock-col,
+.signals-table td.stock-col {
+    width: 280px;
+    min-width: 280px;
+}
+
+.signals-table td.stock-col {
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.signals-table th:first-child,
+.signals-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 6;
+    border-right: 1px solid #e3e8f0;
+    background-clip: padding-box;
+}
+
+.signals-table thead th:first-child {
+    z-index: 11;
+    background: var(--header-bg);
+}
+
+.signals-table tbody tr:nth-child(odd) > td:first-child {
+    background: #ffffff;
+}
+
+.signals-table tbody tr:nth-child(even) > td:first-child {
+    background: #fcfdff;
+}
+
+.signals-table tbody tr:hover > td:first-child {
+    background: #eef3f9;
+}
+
+.strategy-badge {
+    display: inline-block;
+    max-width: 100%;
+    padding: 2px 8px;
+    border: 1px solid #d8e0ea;
+    border-radius: 999px;
+    background: #f5f8fb;
+    color: #334155;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.strategy-bl-small-cap,
+.strategy-eqsis,
+.strategy-bl-newspaper,
+.strategy-index-stocks {
+    background: #f5f8fb;
+    color: #334155;
+    border-color: #d8e0ea;
+}
+
+.signal-cell {
+    font-weight: 600;
+}
+
+.signal-pill {
+    display: inline-block;
+    min-width: 78px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+}
+
+.signal-buy {
+    background: #e3f1e8 !important;
+    color: var(--buy-text) !important;
+}
+
+.signal-strong-buy {
+    background: #d7eada !important;
+    color: #185536 !important;
+}
+
+.signal-hold {
+    background: var(--hold-bg) !important;
+    color: var(--hold-text) !important;
+}
+
+.signal-exit {
+    background: var(--exit-bg) !important;
+    color: var(--exit-text) !important;
+}
+
+.cell-positive {
+    color: #22543d;
+    background: #edf7f1 !important;
+}
+
+.cell-negative {
+    color: #7f1d1d;
+    background: #f9ecec !important;
+}
+
+.profit {
+    color: var(--profit);
+    font-weight: 600;
+}
+
+.loss {
+    color: var(--loss);
+    font-weight: 600;
+}
+
+.neutral {
+    color: var(--neutral);
+}
+
+.stock-link,
+.stock-link:visited,
+.stock-link:active {
+    color: #2b4a6b;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.stock-link:hover {
+    color: #1f3a56;
+    text-decoration: underline;
+}
+
+.stock-with-sparkline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.stock-with-sparkline .stock-link {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sparkline-wrap {
+    flex: 0 0 auto;
+    width: 80px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.95;
+}
+
+.sparkline-svg {
+    width: 80px;
+    height: 24px;
+    display: block;
+}
+
+@keyframes rowUpdateFlash {
+    0% {
+        background-color: #e4efe8;
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+.signals-table tbody tr.row-updated-highlight > td {
+    animation: rowUpdateFlash 1.1s ease-out;
+}
+
+.toast-container {
+    top: 14px !important;
+    right: 14px !important;
+}
+
+.toast {
+    border: 1px solid #d6e0eb !important;
+    border-radius: 6px !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+.text-bg-success,
+.text-bg-danger,
+.text-bg-warning {
+    color: #0f172a !important;
+    background: #f8fbff !important;
+}
+
+.toast-body {
+    font-size: 0.78rem;
+}
+
+.btn-close {
+    opacity: 0.5;
+}
+
+@media (max-width: 1199px) {
+    .trade-grid {
+        grid-template-columns: repeat(3, minmax(150px, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .container {
+        padding: 14px 12px 18px !important;
+    }
+
+    .trade-grid {
+        grid-template-columns: repeat(2, minmax(140px, 1fr));
+    }
+
+    .signals-search-input {
+        max-width: 100%;
+    }
+
+    .table-scroll {
+        overflow-x: auto;
+    }
+
+    .signals-table {
+        min-width: 1120px;
+    }
+
+    .market-regime-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+</style>
+
+</head>
+<body>
+    <div class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3">Stock Signals Admin Dashboard</h1>
+        <div class="d-flex gap-2">
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm">Public Dashboard</a>
+            <a href="{% url 'password_change' %}" class="btn btn-outline-secondary btn-sm">Change Password</a>
+            <a href="{% url 'logout' %}" class="btn btn-outline-secondary btn-sm">Logout</a>
+        </div>
+    </div>
+
+    <div class="market-regime-banner {% if reg == 'BULL' %}market-regime-bull{% elif reg == 'BEAR' %}market-regime-bear{% elif reg == 'VOLATILE' %}market-regime-volatile{% endif %}">
+        <div class="market-regime-title">Market Regime (Manual Breadth)</div>
+        <p class="market-regime-core">Advances : {{ adv }} &nbsp;|&nbsp; Declines : {{ dec }}</p>
+        <div class="market-regime-tiles">
+            <div class="market-regime-tile">
+                <p class="market-regime-tile-label">ADR</p>
+                <p class="market-regime-tile-value">{{ adr }}</p>
+            </div>
+            <div class="market-regime-tile">
+                <p class="market-regime-tile-label">N200</p>
+                <p class="market-regime-tile-value">{% if n_200 is not None %}{{ n_200|floatformat:2 }}{% else %}-{% endif %}</p>
+            </div>
+            <div class="market-regime-tile">
+                <p class="market-regime-tile-label">VIX</p>
+                <p class="market-regime-tile-value">{% if vix is not None %}{{ vix|floatformat:2 }}{% else %}-{% endif %}</p>
+            </div>
+            <div class="market-regime-tile">
+                <p class="market-regime-tile-label">ROC</p>
+                <p class="market-regime-tile-value">{% if autoroc is not None %}{{ autoroc|floatformat:2 }}%{% else %}-{% endif %}</p>
+            </div>
+            <div class="market-regime-tile">
+                <p class="market-regime-tile-label">Regime</p>
+                <p class="market-regime-tile-value">{{ reg }}</p>
+            </div>
+            <div class="market-regime-tile market-regime-tile-reason">
+                <p class="market-regime-tile-label">Reason</p>
+                <p class="market-regime-tile-value">{{ reg_reason }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="strategy-summary-grid" id="strategySummaryGrid">
+        <div class="strategy-summary-card" data-strategy="BL Small Cap">
+            <h3 class="strategy-summary-title">BL Small Cap</h3>
+            <p class="strategy-summary-line"><span>Total Trades</span><span class="strategy-summary-value" data-field="trades">0</span></p>
+            <p class="strategy-summary-line"><span>Net P&L</span><span class="strategy-summary-value strategy-summary-pnl neu" data-field="pnl">0.00</span></p>
+            <p class="strategy-summary-line"><span>Win Rate</span><span class="strategy-summary-value" data-field="win_rate">0%</span></p>
+        </div>
+        <div class="strategy-summary-card" data-strategy="EQSIS">
+            <h3 class="strategy-summary-title">EQSIS</h3>
+            <p class="strategy-summary-line"><span>Total Trades</span><span class="strategy-summary-value" data-field="trades">0</span></p>
+            <p class="strategy-summary-line"><span>Net P&L</span><span class="strategy-summary-value strategy-summary-pnl neu" data-field="pnl">0.00</span></p>
+            <p class="strategy-summary-line"><span>Win Rate</span><span class="strategy-summary-value" data-field="win_rate">0%</span></p>
+        </div>
+        <div class="strategy-summary-card" data-strategy="BL Newspaper">
+            <h3 class="strategy-summary-title">BL Newspaper</h3>
+            <p class="strategy-summary-line"><span>Total Trades</span><span class="strategy-summary-value" data-field="trades">0</span></p>
+            <p class="strategy-summary-line"><span>Net P&L</span><span class="strategy-summary-value strategy-summary-pnl neu" data-field="pnl">0.00</span></p>
+            <p class="strategy-summary-line"><span>Win Rate</span><span class="strategy-summary-value" data-field="win_rate">0%</span></p>
+        </div>
+        <div class="strategy-summary-card" data-strategy="Index Stocks">
+            <h3 class="strategy-summary-title">Index Stocks</h3>
+            <p class="strategy-summary-line"><span>Total Trades</span><span class="strategy-summary-value" data-field="trades">0</span></p>
+            <p class="strategy-summary-line"><span>Net P&L</span><span class="strategy-summary-value strategy-summary-pnl neu" data-field="pnl">0.00</span></p>
+            <p class="strategy-summary-line"><span>Win Rate</span><span class="strategy-summary-value" data-field="win_rate">0%</span></p>
+        </div>
+    </div>
+
+    <form method="post" id="tradeForm">
+    {% csrf_token %}
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 pt-3 pb-0">
+            <div class="trade-form-head">
+                <h2 class="h5 mb-0">Update Trade Inputs</h2>
+                <button type="submit" name="form_action" value="refresh_market" class="btn btn-outline-info btn-sm refresh-btn">
+                    Refresh Market Data
+                </button>
+            </div>
+        </div>
+        <div class="card-body pt-3">
+            <div class="trade-grid {% if selected_trade.signal == 'EXIT' %}disabled-inputs{% endif %}">
+            <div>
+                <label for="selected_stock" class="form-label">Select Stock</label>
+                <select id="selected_stock" name="selected_stock" class="form-select" onchange="window.location='?stock=' + encodeURIComponent(this.value);">
+                    {% for s in stocks %}
+                    <option value="{{ s.ticker_raw }}" {% if s.ticker_raw == selected_stock %}selected{% endif %}>
+                        {{ s.stock }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="buy_date" class="form-label">Buy Date</label>
+                <input id="buy_date" type="date" name="buy_date" class="form-control" value="{{ selected_trade.buy_date }}" {% if selected_trade.signal == 'EXIT' %}disabled{% endif %}>
+            </div>
+
+            <div>
+                <label for="buy_qty" class="form-label">Buy Quantity</label>
+                <input id="buy_qty" type="number" name="buy_qty" class="form-control" value="{{ selected_trade.buy_qty }}" {% if selected_trade.signal == 'EXIT' %}disabled{% endif %}>
+            </div>
+
+            <div>
+                <label for="buy_price" class="form-label">Buy Price</label>
+                <input id="buy_price" type="number" step="0.01" name="buy_price" class="form-control" value="{{ selected_trade.buy_price }}" {% if selected_trade.signal == 'EXIT' %}disabled{% endif %}>
+            </div>
+
+            <div>
+                <label for="strategy" class="form-label">Strategy</label>
+                <select id="strategy" name="strategy" class="form-select">
+                    <option value="BL Small Cap" {% if selected_trade.strategy == 'BL Small Cap' %}selected{% endif %}>BL Small Cap</option>
+                    <option value="EQSIS" {% if selected_trade.strategy == 'EQSIS' %}selected{% endif %}>EQSIS</option>
+                    <option value="BL Newspaper" {% if selected_trade.strategy == 'BL Newspaper' %}selected{% endif %}>BL Newspaper</option>
+                    <option value="Index Stocks" {% if selected_trade.strategy == 'Index Stocks' %}selected{% endif %}>Index Stocks</option>
+                </select>
+            </div>
+
+            <div class="actions">
+                <button type="submit" name="form_action" value="save" class="btn btn-primary">
+                    Save Trade Input
+                </button>
+                <button type="submit" name="form_action" value="clear" class="btn btn-outline-secondary">
+                    Clear Trade
+                </button>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="strategy-filter-wrap">
+        <div class="strategy-filter-row">
+            <div>
+                <label for="strategyFilter" class="form-label mb-1">Filter by Strategy</label>
+                <select id="strategyFilter" class="form-select strategy-filter-control" aria-label="Filter by Strategy">
+                    <option value="all">All</option>
+                    <option value="BL Small Cap">BL Small Cap</option>
+                    <option value="EQSIS">EQSIS</option>
+                    <option value="BL Newspaper">BL Newspaper</option>
+                    <option value="Index Stocks">Index Stocks</option>
+                </select>
+            </div>
+            <button type="button" id="exportExcelBtn" class="btn btn-outline-success btn-sm">
+                Export to Excel
+            </button>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+    <div class="signals-search-wrap">
+        <input
+            id="signalsSearch"
+            type="text"
+            class="form-control signals-search-input"
+            placeholder="Search stock, sector or signal..."
+            aria-label="Search stock, sector or signal"
+        >
+    </div>
+    <div class="table-responsive table-scroll">
+    <table class="table table-hover align-middle signals-table mb-0">
+        <thead>
+            <tr>
+                <th class="text-col strategy-col">Strategy</th>
+                <th class="text-col stock-col">Stock</th>
+                <th class="text-col">Sector</th>
+                <th class="sortable-col" data-sort-key="sector_rank">Sector Rank<span class="sort-indicator"></span></th>
+                <th class="text-col">Signal</th>
+                <th class="num-col sortable-col" data-sort-key="close">Close<span class="sort-indicator"></span></th>
+                <th class="num-col">EMA15</th>
+                <th class="num-col sortable-col" data-sort-key="adx">ADX<span class="sort-indicator"></span></th>
+                <th class="num-col">ROC10</th>
+                <th class="num-col">DI+</th>
+                <th class="num-col">DI-</th>
+                <th class="num-col">Vol_MA20</th>
+                <th>Buy Date</th>
+                <th class="num-col">Buy Qty</th>
+                <th class="num-col">Buy Price</th>
+                <th class="num-col">Buy Value</th>
+                <th class="num-col sortable-col" data-sort-key="pnl_pct">% P&L<span class="sort-indicator"></span></th>
+                <th class="num-col sortable-col" data-sort-key="pnl">P & L<span class="sort-indicator"></span></th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for s in stocks %}
+            <tr class="{% if s.signal == 'STRONG BUY' or s.signal == 'BUY' %}row-buy{% elif s.signal == 'HOLD' %}row-hold{% elif s.signal == 'EXIT' %}row-exit{% endif %}" data-stock-name="{{ s.stock }}" data-stock-code="{{ s.ticker_raw }}">
+                <td class="text-col strategy-col" data-col="strategy">
+                    <span class="strategy-badge {% if s.strategy == 'BL Small Cap' %}strategy-bl-small-cap{% elif s.strategy == 'EQSIS' %}strategy-eqsis{% elif s.strategy == 'BL Newspaper' %}strategy-bl-newspaper{% elif s.strategy == 'Index Stocks' %}strategy-index-stocks{% else %}strategy-bl-small-cap{% endif %}">
+                        {{ s.strategy|default:"BL Small Cap" }}
+                    </span>
+                </td>
+                <td class="text-col stock-col">
+                    <div class="stock-with-sparkline">
+                        <a class="stock-link" href="https://finance.yahoo.com/quote/{{ s.stock }}.NS" target="_blank" rel="noopener noreferrer">
+                            {{ s.stock }}
+                        </a>
+                        <span class="sparkline-wrap" data-sparkline="{{ s.sparkline|join:',' }}" aria-hidden="true">
+                            <svg class="sparkline-svg" viewBox="0 0 80 24" preserveAspectRatio="none"></svg>
+                        </span>
+                    </div>
+                </td>
+                <td class="text-col">{{ s.sector }}</td>
+                <td data-col="sector_rank">{{ s.sector_rank }}</td>
+                <td class="text-col signal-cell {% if s.signal == 'STRONG BUY' %}signal-strong-buy{% elif s.signal == 'BUY' %}signal-buy{% elif s.signal == 'HOLD' %}signal-hold{% elif s.signal == 'EXIT' %}signal-exit{% endif %}">
+                    <span class="signal-pill">{{ s.signal }}</span>
+                </td>
+                <td data-col="close" class="num-cell">{{ s.close }}</td>
+                <td class="num-cell {% if s.close > s.ema15 %}cell-positive{% elif s.close < s.ema15 %}cell-negative{% endif %}">{{ s.ema15 }}</td>
+                <td data-col="adx" class="num-cell {% if s.adx >= 20 %}cell-positive{% elif s.adx < 15 %}cell-negative{% endif %}">{{ s.adx }}</td>
+                <td class="num-cell {% if s.roc10 > 0 %}cell-positive{% elif s.roc10 < 0 %}cell-negative{% endif %}">{{ s.roc10 }}</td>
+                <td class="num-cell {% if s.di_plus and s.di_minus and s.di_plus > s.di_minus %}cell-positive{% elif s.di_plus and s.di_minus and s.di_plus < s.di_minus %}cell-negative{% endif %}">
+                    {% if s.di_plus == '' or s.di_plus == None %}-{% else %}{{ s.di_plus }}{% endif %}
+                </td>
+                <td class="num-cell {% if s.di_plus and s.di_minus and s.di_minus > s.di_plus %}cell-negative{% elif s.di_plus and s.di_minus and s.di_minus < s.di_plus %}cell-positive{% endif %}">
+                    {% if s.di_minus == '' or s.di_minus == None %}-{% else %}{{ s.di_minus }}{% endif %}
+                </td>
+                <td class="num-cell {% if s.vol_ma20 and s.vol_ma20 > 0 %}cell-positive{% elif s.vol_ma20 and s.vol_ma20 < 0 %}cell-negative{% endif %}">
+                    {% if s.vol_ma20 == '' or s.vol_ma20 == None %}-{% else %}{{ s.vol_ma20 }}{% endif %}
+                </td>
+                <td data-col="buy_date">{{ s.buy_date }}</td>
+                <td data-col="buy_qty" class="num-cell">{{ s.buy_qty }}</td>
+                <td data-col="buy_price" class="num-cell">{{ s.buy_price }}</td>
+                <td data-col="buy_value" class="num-cell">{{ s.buy_value }}</td>
+                <td data-col="pnl_pct" class="num-cell {% if s.pnl_pct > 0 %}profit{% elif s.pnl_pct < 0 %}loss{% else %}neutral{% endif %}">
+                    {% if s.pnl_pct == '' or s.pnl_pct == None %}
+                        -
+                    {% elif s.pnl_pct > 0 %}
+                        &uarr; {{ s.pnl_pct }}
+                    {% elif s.pnl_pct < 0 %}
+                        &darr; {{ s.pnl_pct }}
+                    {% else %}
+                        {{ s.pnl_pct }}
+                    {% endif %}
+                </td>
+                <td data-col="pnl" class="num-cell {% if s.pnl > 0 %}profit{% elif s.pnl < 0 %}loss{% else %}neutral{% endif %}">
+                    {% if s.pnl == '' or s.pnl == None %}-{% else %}{{ s.pnl }}{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-3">
+        <div class="card-header bg-white">
+            <h2 class="h6 mb-0">Trade Table (Buy to P&L)</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Strategy</th>
+                        <th>Stock</th>
+                        <th>Buy Date</th>
+                        <th class="text-end">Buy Qty</th>
+                        <th class="text-end">Buy Price</th>
+                        <th class="text-end">Buy Value</th>
+                        <th class="text-end">% P&L</th>
+                        <th class="text-end">P &amp; L</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in stocks %}
+                        {% if s.buy_qty != '' and s.buy_price != '' %}
+                        <tr>
+                            <td>{{ s.strategy|default:"BL Small Cap" }}</td>
+                            <td>{{ s.stock }}</td>
+                            <td>{{ s.buy_date }}</td>
+                            <td class="text-end">{{ s.buy_qty }}</td>
+                            <td class="text-end">{{ s.buy_price }}</td>
+                            <td class="text-end">{{ s.buy_value }}</td>
+                            <td class="text-end {% if s.pnl_pct > 0 %}profit{% elif s.pnl_pct < 0 %}loss{% else %}neutral{% endif %}">
+                                {% if s.pnl_pct == '' or s.pnl_pct == None %}
+                                    -
+                                {% elif s.pnl_pct > 0 %}
+                                    &uarr; {{ s.pnl_pct }}
+                                {% elif s.pnl_pct < 0 %}
+                                    &darr; {{ s.pnl_pct }}
+                                {% else %}
+                                    {{ s.pnl_pct }}
+                                {% endif %}
+                            </td>
+                            <td class="text-end {% if s.pnl > 0 %}profit{% elif s.pnl < 0 %}loss{% else %}neutral{% endif %}">
+                                {% if s.pnl == '' or s.pnl == None %}-{% else %}{{ s.pnl }}{% endif %}
+                            </td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</form>
+
+</div>
+
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080;">
+    {% if messages %}
+        {% for message in messages %}
+        <div class="toast server-toast align-items-center border-0 {% if 'success' in message.tags %}text-bg-success{% elif 'error' in message.tags or 'danger' in message.tags %}text-bg-danger{% else %}text-bg-warning{% endif %}" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="2600">
+            <div class="d-flex">
+                <div class="toast-body">{{ message }}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <div id="actionToast" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="2600">
+        <div class="d-flex">
+            <div id="actionToastBody" class="toast-body"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var tradeForm = document.getElementById("tradeForm");
+    var clearBtn = document.querySelector('button[name="form_action"][value="clear"]');
+    var csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    var signalsSearch = document.getElementById("signalsSearch");
+    var strategyFilter = document.getElementById("strategyFilter");
+    var strategyInput = document.getElementById("strategy");
+    var exportExcelBtn = document.getElementById("exportExcelBtn");
+    var strategySummaryGrid = document.getElementById("strategySummaryGrid");
+    var currentSort = { key: "", direction: "desc" };
+
+    function showActionToast(type, text) {
+        var actionToast = document.getElementById("actionToast");
+        var actionToastBody = document.getElementById("actionToastBody");
+        if (!actionToast || !actionToastBody) return;
+
+        actionToast.classList.remove("text-bg-success", "text-bg-danger", "text-bg-warning");
+        if (type === "success") {
+            actionToast.classList.add("text-bg-success");
+        } else {
+            actionToast.classList.add("text-bg-danger");
+        }
+        actionToastBody.textContent = text || "Action completed.";
+        new bootstrap.Toast(actionToast).show();
+    }
+
+    function formatValue(value) {
+        if (value === "" || value === null || value === undefined) return "-";
+        var num = Number(value);
+        return Number.isFinite(num) ? num.toFixed(2) : value;
+    }
+
+    function parseNumber(value) {
+        if (value === null || value === undefined) return NaN;
+        var cleaned = String(value).replace(/,/g, "").trim();
+        if (!cleaned || cleaned === "-") return NaN;
+        return Number(cleaned);
+    }
+
+    function getRowSortValue(row, sortKey) {
+        var selectorMap = {
+            sector_rank: 'td[data-col="sector_rank"]',
+            close: 'td[data-col="close"]',
+            adx: 'td[data-col="adx"]',
+            pnl_pct: 'td[data-col="pnl_pct"]',
+            pnl: 'td[data-col="pnl"]'
+        };
+        var selector = selectorMap[sortKey];
+        if (!selector) return NaN;
+        var cell = row.querySelector(selector);
+        if (!cell) return NaN;
+        return parseNumber(cell.textContent);
+    }
+
+    function updateSortIndicators(activeKey, direction) {
+        document.querySelectorAll(".signals-table thead th.sortable-col").forEach(function (th) {
+            var indicator = th.querySelector(".sort-indicator");
+            if (!indicator) return;
+            if (th.dataset.sortKey === activeKey) {
+                indicator.textContent = direction === "desc" ? "↓" : "↑";
+            } else {
+                indicator.textContent = "";
+            }
+        });
+    }
+
+    function sortTableRows(sortKey) {
+        var tbody = document.querySelector(".signals-table tbody");
+        if (!tbody) return;
+        var rows = Array.from(tbody.querySelectorAll("tr"));
+        if (!rows.length) return;
+
+        if (currentSort.key === sortKey) {
+            currentSort.direction = currentSort.direction === "desc" ? "asc" : "desc";
+        } else {
+            currentSort.key = sortKey;
+            currentSort.direction = "desc";
+        }
+
+        rows.sort(function (a, b) {
+            var aVal = getRowSortValue(a, sortKey);
+            var bVal = getRowSortValue(b, sortKey);
+            var aMissing = !Number.isFinite(aVal);
+            var bMissing = !Number.isFinite(bVal);
+
+            if (aMissing && bMissing) return 0;
+            if (aMissing) return 1;
+            if (bMissing) return -1;
+
+            if (currentSort.direction === "desc") return bVal - aVal;
+            return aVal - bVal;
+        });
+
+        rows.forEach(function (row) {
+            tbody.appendChild(row);
+        });
+        updateSortIndicators(sortKey, currentSort.direction);
+    }
+
+    function getStrategyBadgeClass(strategy) {
+        if (strategy === "EQSIS") return "strategy-eqsis";
+        if (strategy === "BL Newspaper") return "strategy-bl-newspaper";
+        if (strategy === "Index Stocks") return "strategy-index-stocks";
+        return "strategy-bl-small-cap";
+    }
+
+    function renderStrategyBadge(strategy) {
+        var safeStrategy = strategy || "BL Small Cap";
+        var cls = getStrategyBadgeClass(safeStrategy);
+        return '<span class="strategy-badge ' + cls + '">' + safeStrategy + '</span>';
+    }
+
+    function updateStrategySummaries() {
+        if (!strategySummaryGrid) return;
+
+        var cards = Array.from(strategySummaryGrid.querySelectorAll(".strategy-summary-card"));
+        if (!cards.length) return;
+
+        var statsByStrategy = {};
+        cards.forEach(function (card) {
+            var strategyName = (card.dataset.strategy || "").trim();
+            statsByStrategy[strategyName] = { trades: 0, wins: 0, netPnl: 0 };
+        });
+
+        document.querySelectorAll(".signals-table tbody tr").forEach(function (row) {
+            if (row.style.display === "none") return;
+
+            var strategyCell = row.querySelector("td:nth-child(1)");
+            var buyQtyCell = row.querySelector('td[data-col="buy_qty"]');
+            var pnlCell = row.querySelector('td[data-col="pnl"]');
+            if (!strategyCell || !buyQtyCell || !pnlCell) return;
+
+            var strategyName = strategyCell.textContent.trim();
+            if (!statsByStrategy[strategyName]) return;
+
+            var buyQty = parseNumber(buyQtyCell.textContent);
+            if (!Number.isFinite(buyQty)) return;
+
+            var pnlVal = parseNumber(pnlCell.textContent);
+            var pnlSafe = Number.isFinite(pnlVal) ? pnlVal : 0;
+
+            statsByStrategy[strategyName].trades += 1;
+            statsByStrategy[strategyName].netPnl += pnlSafe;
+            if (pnlSafe > 0) statsByStrategy[strategyName].wins += 1;
+        });
+
+        cards.forEach(function (card) {
+            var strategyName = (card.dataset.strategy || "").trim();
+            var stats = statsByStrategy[strategyName] || { trades: 0, wins: 0, netPnl: 0 };
+            var tradesEl = card.querySelector('[data-field="trades"]');
+            var pnlEl = card.querySelector('[data-field="pnl"]');
+            var winRateEl = card.querySelector('[data-field="win_rate"]');
+
+            if (tradesEl) tradesEl.textContent = String(stats.trades);
+            if (pnlEl) {
+                pnlEl.textContent = stats.netPnl.toFixed(2);
+                pnlEl.classList.remove("pos", "neg", "neu");
+                if (stats.trades === 0 || stats.netPnl === 0) {
+                    pnlEl.classList.add("neu");
+                } else if (stats.netPnl > 0) {
+                    pnlEl.classList.add("pos");
+                } else {
+                    pnlEl.classList.add("neg");
+                }
+            }
+            if (winRateEl) {
+                var winRate = stats.trades ? (stats.wins / stats.trades) * 100 : 0;
+                winRateEl.textContent = winRate.toFixed(0) + "%";
+            }
+        });
+    }
+
+    function initSignalsSearch() {
+        if (!signalsSearch) return;
+        var rows = Array.from(document.querySelectorAll(".signals-table tbody tr"));
+        if (!rows.length) return;
+
+        rows.forEach(function (row) {
+            var stock = (row.dataset.stockName || "").toLowerCase();
+            var strategyCell = row.querySelector("td:nth-child(1)");
+            var sectorCell = row.querySelector("td:nth-child(3)");
+            var signalCell = row.querySelector("td:nth-child(5)");
+            var strategy = strategyCell ? strategyCell.textContent.toLowerCase().trim() : "";
+            var sector = sectorCell ? sectorCell.textContent.toLowerCase().trim() : "";
+            var signal = signalCell ? signalCell.textContent.toLowerCase().trim() : "";
+            row.dataset.searchText = (stock + " " + sector + " " + signal).trim();
+            row.dataset.strategyText = strategy;
+        });
+
+        function applyTableFilters() {
+            var query = (signalsSearch.value || "").toLowerCase().trim();
+            var selectedStrategy = strategyFilter ? (strategyFilter.value || "all").toLowerCase() : "all";
+            rows.forEach(function (row) {
+                var queryMatch = !query || row.dataset.searchText.indexOf(query) !== -1;
+                var strategyMatch = selectedStrategy === "all" || row.dataset.strategyText === selectedStrategy;
+                row.style.display = queryMatch && strategyMatch ? "" : "none";
+            });
+            updateStrategySummaries();
+        }
+
+        signalsSearch.addEventListener("input", applyTableFilters);
+        if (strategyFilter) {
+            strategyFilter.addEventListener("change", applyTableFilters);
+        }
+        applyTableFilters();
+    }
+
+    function initExportButton() {
+        if (!exportExcelBtn) return;
+        exportExcelBtn.addEventListener("click", function () {
+            var strategy = strategyFilter ? (strategyFilter.value || "all") : "all";
+            var url = "{% url 'export_to_excel' %}?strategy=" + encodeURIComponent(strategy);
+            window.location.href = url;
+        });
+    }
+
+    function initTableSorting() {
+        document.querySelectorAll(".signals-table thead th.sortable-col").forEach(function (th) {
+            th.addEventListener("click", function () {
+                var sortKey = th.dataset.sortKey || "";
+                if (!sortKey) return;
+                sortTableRows(sortKey);
+            });
+        });
+    }
+
+    function initSparklines() {
+        var ns = "http://www.w3.org/2000/svg";
+        var width = 80;
+        var height = 24;
+        var xPad = 1.5;
+        var yPad = 2.5;
+
+        document.querySelectorAll(".sparkline-wrap").forEach(function (wrap) {
+            var svg = wrap.querySelector("svg");
+            if (!svg) return;
+            while (svg.firstChild) {
+                svg.removeChild(svg.firstChild);
+            }
+
+            var raw = (wrap.dataset.sparkline || "").split(",");
+            var values = raw
+                .map(function (v) { return Number(v); })
+                .filter(function (v) { return Number.isFinite(v); });
+
+            if (values.length < 2) {
+                return;
+            }
+
+            var first = values[0];
+            var last = values[values.length - 1];
+            var darkMode = document.body.classList.contains("dark-mode");
+            var stroke = darkMode ? "#cbd5e1" : "#64748b";
+            if (last > first) stroke = darkMode ? "#22c55e" : "#15803d";
+            else if (last < first) stroke = darkMode ? "#f87171" : "#b91c1c";
+
+            var minV = Math.min.apply(null, values);
+            var maxV = Math.max.apply(null, values);
+            var span = maxV - minV;
+            if (span === 0) span = 1;
+
+            var usableW = width - xPad * 2;
+            var usableH = height - yPad * 2;
+            var points = values.map(function (v, i) {
+                var x = xPad + (i * usableW) / (values.length - 1);
+                var norm = (v - minV) / span;
+                var y = yPad + (1 - norm) * usableH;
+                return x.toFixed(2) + "," + y.toFixed(2);
+            }).join(" ");
+
+            var polyline = document.createElementNS(ns, "polyline");
+            polyline.setAttribute("points", points);
+            polyline.setAttribute("fill", "none");
+            polyline.setAttribute("stroke", stroke);
+            polyline.setAttribute("stroke-width", "1.7");
+            polyline.setAttribute("stroke-linecap", "round");
+            polyline.setAttribute("stroke-linejoin", "round");
+            svg.appendChild(polyline);
+        });
+    }
+
+    function setPnlCellState(cell, value, isPercent) {
+        if (!cell) return;
+        cell.classList.remove("profit", "loss", "neutral");
+
+        if (value === "" || value === null || value === undefined) {
+            cell.classList.add("neutral");
+            cell.textContent = "-";
+            return;
+        }
+
+        var num = Number(value);
+        if (!Number.isFinite(num)) {
+            cell.classList.add("neutral");
+            cell.textContent = value;
+            return;
+        }
+
+        if (num > 0) {
+            cell.classList.add("profit");
+            cell.textContent = isPercent ? "\u2191 " + num.toFixed(2) : num.toFixed(2);
+        } else if (num < 0) {
+            cell.classList.add("loss");
+            cell.textContent = isPercent ? "\u2193 " + num.toFixed(2) : num.toFixed(2);
+        } else {
+            cell.classList.add("neutral");
+            cell.textContent = num.toFixed(2);
+        }
+    }
+
+    async function saveTradeAjax() {
+        if (!tradeForm || !csrfInput) return;
+
+        var stockSelect = document.getElementById("selected_stock");
+        var buyDate = document.getElementById("buy_date");
+        var buyQty = document.getElementById("buy_qty");
+        var buyPrice = document.getElementById("buy_price");
+        if (!stockSelect || !buyDate || !buyQty || !buyPrice || !strategyInput) return;
+
+        var formData = new FormData();
+        formData.append("stock", (stockSelect.value || "").trim().toUpperCase());
+        formData.append("buy_date", buyDate.value || "");
+        formData.append("buy_qty", buyQty.value || "");
+        formData.append("buy_price", buyPrice.value || "");
+        formData.append("strategy", strategyInput.value || "BL Small Cap");
+        formData.append("csrfmiddlewaretoken", csrfInput.value);
+
+        try {
+            var response = await fetch("{% url 'save_trade_ajax' %}", {
+                method: "POST",
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                body: formData
+            });
+
+            var payload = await response.json();
+            if (!response.ok || !payload.success) {
+                showActionToast("danger", payload.error || "Unable to save trade input.");
+                return;
+            }
+
+            var row = document.querySelector(
+                '.signals-table tbody tr[data-stock-code="' + payload.stock + '"]'
+            );
+            if (row) {
+                var buyDateCell = row.querySelector('td[data-col="buy_date"]');
+                var buyQtyCell = row.querySelector('td[data-col="buy_qty"]');
+                var buyPriceCell = row.querySelector('td[data-col="buy_price"]');
+                var buyValueCell = row.querySelector('td[data-col="buy_value"]');
+                var pnlCell = row.querySelector('td[data-col="pnl"]');
+                var pnlPctCell = row.querySelector('td[data-col="pnl_pct"]');
+                var strategyCell = row.querySelector('td[data-col="strategy"]');
+
+                if (buyDateCell) buyDateCell.textContent = payload.buy_date || "";
+                if (buyQtyCell) buyQtyCell.textContent = payload.buy_qty === "" ? "" : payload.buy_qty;
+                if (buyPriceCell) buyPriceCell.textContent = payload.buy_price === "" ? "" : payload.buy_price;
+                if (buyValueCell) buyValueCell.textContent = formatValue(payload.buy_value);
+                setPnlCellState(pnlCell, payload.pnl, false);
+                setPnlCellState(pnlPctCell, payload.pnl_pct, true);
+                if (strategyCell) {
+                    strategyCell.innerHTML = renderStrategyBadge(payload.strategy);
+                    row.dataset.strategyText = (payload.strategy || "BL Small Cap").toLowerCase();
+                }
+                updateStrategySummaries();
+
+                row.classList.add("row-updated-highlight");
+                window.setTimeout(function () {
+                    row.classList.remove("row-updated-highlight");
+                }, 1900);
+            }
+
+            showActionToast("success", "Trade input saved successfully.");
+        } catch (error) {
+            showActionToast("danger", "Unable to save trade input.");
+        }
+    }
+
+    if (clearBtn) {
+        clearBtn.addEventListener("click", function () {
+            sessionStorage.setItem(
+                "trade_action_toast",
+                JSON.stringify({ type: "danger", text: "Trade input cleared successfully." })
+            );
+        });
+    }
+
+    document.querySelectorAll(".server-toast").forEach(function (toastEl) {
+        new bootstrap.Toast(toastEl).show();
+    });
+    initSignalsSearch();
+    initExportButton();
+    initTableSorting();
+    initSparklines();
+    updateStrategySummaries();
+
+    if (tradeForm) {
+        tradeForm.addEventListener("submit", function (event) {
+            var submitter = event.submitter;
+            if (!submitter) return;
+
+            if (submitter.name === "form_action" && submitter.value === "save") {
+                event.preventDefault();
+                saveTradeAjax();
+            }
+        });
+    }
+
+    var raw = sessionStorage.getItem("trade_action_toast");
+    if (!raw) return;
+    sessionStorage.removeItem("trade_action_toast");
+
+    try {
+        var payload = JSON.parse(raw);
+        showActionToast(payload.type || "success", payload.text || "Action completed.");
+    } catch (e) {
+        showActionToast("success", "Action completed.");
+    }
+});
+</script>
+</body>
+</html>
+
+
+
+
+

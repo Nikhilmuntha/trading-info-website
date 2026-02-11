@@ -1,0 +1,570 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stock Signals</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="{% static 'signals/favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'signals/style.css' %}">
+    <style>
+        body { background: #f3f5f8; }
+        .container { max-width: 1500px; }
+        .market-regime-banner {
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border: 1px solid #dbe2ea;
+            border-left: 4px solid #52627a;
+            border-radius: 6px;
+            background: #f0f3f7;
+        }
+        .market-regime-bull { border-left-color: #2f6f4f; }
+        .market-regime-bear { border-left-color: #8d4040; }
+        .market-regime-volatile { border-left-color: #4f5f78; }
+        .market-regime-title {
+            margin: 0 0 4px 0;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #334155;
+        }
+        .market-regime-core { margin: 0 0 8px 0; font-size: 0.82rem; }
+        .market-regime-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+        .market-regime-tile {
+            background: #e9eef4;
+            border: 1px solid #d4dde8;
+            border-radius: 6px;
+            padding: 5px 7px;
+            min-width: 86px;
+        }
+        .market-regime-tile-label {
+            margin: 0;
+            font-size: 0.62rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6b7280;
+        }
+        .market-regime-tile-value { margin: 2px 0 0 0; font-size: 0.78rem; font-weight: 600; }
+        .strategy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .strategy-card {
+            background: #fff;
+            border: 1px solid #dbe2ea;
+            border-radius: 6px;
+            padding: 10px 11px;
+        }
+        .strategy-title {
+            margin: 0 0 8px 0;
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #334155;
+        }
+        .strategy-line {
+            margin: 1px 0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+        }
+        .signals-table { font-size: 0.8rem; }
+        .toolbar-card {
+            border: 1px solid #dbe2ea;
+            border-radius: 6px;
+            background: #fff;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .toolbar-label {
+            margin-bottom: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #4b5563;
+        }
+        .sortable-col {
+            cursor: pointer;
+            user-select: none;
+        }
+        .sort-indicator {
+            margin-left: 4px;
+            font-size: 0.68rem;
+            opacity: 0.7;
+        }
+        .signal-pill {
+            display: inline-block;
+            min-width: 80px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-align: center;
+            font-size: 0.7rem;
+            font-weight: 650;
+        }
+        .signal-buy { background: #e3f1e8; color: #1f6b44; }
+        .signal-strong-buy { background: #d7eada; color: #185536; }
+        .signal-hold { background: #f6f1df; color: #7a6400; }
+        .signal-exit { background: #f8e7e7; color: #8a2e2e; }
+        .public-signals-table-container {
+            max-height: 520px;
+            overflow-y: auto;
+            overflow-x: auto;
+            border-radius: 0 0 6px 6px;
+        }
+        .public-signals-table-container .signals-table {
+            min-width: 1080px;
+        }
+        .public-signals-table-container .signals-table thead th {
+            position: sticky;
+            z-index: 2;
+            background: #ffffff;
+        }
+        .public-signals-table-container .signals-table thead tr:first-child th {
+            top: 0;
+            z-index: 4;
+            text-align: center;
+        }
+        .public-signals-table-container .signals-table thead tr:first-child th:nth-child(2) {
+            border-right: 3px solid #9aa9bb;
+        }
+        .public-signals-table-container .signals-table thead tr:nth-child(2) th {
+            top: 42px;
+            z-index: 3;
+        }
+        .public-signals-table-container .signals-table thead tr:nth-child(2) th:nth-child(6) {
+            border-right: 3px solid #9aa9bb;
+        }
+        .public-signals-table-container .signals-table tbody td:nth-child(7) {
+            border-right: 3px solid #c2ccd8;
+        }
+        .public-signals-table-container .sno-col {
+            width: 64px;
+            min-width: 64px;
+            text-align: center;
+        }
+        .stock-with-sparkline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-width: 0;
+        }
+        .stock-with-sparkline a {
+            flex: 1 1 auto;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stock-link,
+        .stock-link:visited,
+        .stock-link:active {
+            color: #1f3d5a;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .stock-link:hover {
+            color: #152c40;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .stock-link:focus-visible {
+            outline: 2px solid #7a99b8;
+            outline-offset: 2px;
+            border-radius: 2px;
+        }
+        .sparkline-wrap {
+            flex: 0 0 auto;
+            width: 80px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.95;
+        }
+        .sparkline-svg {
+            width: 80px;
+            height: 24px;
+            display: block;
+        }
+        .compliance-note {
+            margin-top: 14px;
+            border: 1px solid #dbe2ea;
+            border-radius: 6px;
+            background: #fbfcfe;
+            padding: 10px 12px;
+        }
+        .compliance-note-title {
+            margin: 0 0 4px 0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #334155;
+        }
+        .compliance-note-text {
+            margin: 0;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h1 class="h4 mb-0">Stock Signals Dashboard</h1>
+            {% if user.is_authenticated %}
+                <div class="d-flex gap-2">
+                    <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Admin Dashboard</a>
+                    <form method="post" action="{% url 'logout' %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Logout</button>
+                    </form>
+                </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary btn-sm">Admin Login</a>
+            {% endif %}
+        </div>
+
+        <div class="market-regime-banner {% if reg == 'BULL' %}market-regime-bull{% elif reg == 'BEAR' %}market-regime-bear{% else %}market-regime-volatile{% endif %}">
+            <div class="market-regime-title">Market Regime (Manual Breadth)</div>
+            <p class="market-regime-core">Advances : {{ adv }} &nbsp;|&nbsp; Declines : {{ dec }}</p>
+            <div class="market-regime-tiles">
+                <div class="market-regime-tile"><p class="market-regime-tile-label">ADR</p><p class="market-regime-tile-value">{{ adr }}</p></div>
+                <div class="market-regime-tile"><p class="market-regime-tile-label">N200</p><p class="market-regime-tile-value">{% if n_200 is not None %}{{ n_200|floatformat:2 }}{% else %}-{% endif %}</p></div>
+                <div class="market-regime-tile"><p class="market-regime-tile-label">VIX</p><p class="market-regime-tile-value">{% if vix is not None %}{{ vix|floatformat:2 }}{% else %}-{% endif %}</p></div>
+                <div class="market-regime-tile"><p class="market-regime-tile-label">ROC</p><p class="market-regime-tile-value">{% if autoroc is not None %}{{ autoroc|floatformat:2 }}%{% else %}-{% endif %}</p></div>
+                <div class="market-regime-tile"><p class="market-regime-tile-label">Regime</p><p class="market-regime-tile-value">{{ reg }}</p></div>
+                <div class="market-regime-tile"><p class="market-regime-tile-label">Reason</p><p class="market-regime-tile-value">{{ reg_reason }}</p></div>
+            </div>
+        </div>
+
+        <div class="strategy-grid">
+            {% for tile in strategy_tiles %}
+            <div class="strategy-card">
+                <h2 class="strategy-title">{{ tile.name }}</h2>
+                <p class="strategy-line"><span>Total Signals</span><span>{{ tile.total }}</span></p>
+                <p class="strategy-line"><span>Buy Signals</span><span>{{ tile.buy_like }}</span></p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="toolbar-card">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label for="signalsSearch" class="toolbar-label">Search</label>
+                    <input
+                        id="signalsSearch"
+                        type="text"
+                        class="form-control"
+                        placeholder="Search stock, sector, signal..."
+                        aria-label="Search stock, sector, signal"
+                    >
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="strategyFilter" class="toolbar-label">Strategy</label>
+                    <select id="strategyFilter" class="form-select" aria-label="Filter by strategy">
+                        <option value="all">All</option>
+                        <option value="BL Small Cap">BL Small Cap</option>
+                        <option value="EQSIS">EQSIS</option>
+                        <option value="BL Newspaper">BL Newspaper</option>
+                        <option value="Index Stocks">Index Stocks</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="signalFilter" class="toolbar-label">Signal</label>
+                    <select id="signalFilter" class="form-select" aria-label="Filter by signal">
+                        <option value="all">All</option>
+                        <option value="BUY">BUY</option>
+                        <option value="HOLD">HOLD</option>
+                        <option value="EXIT">EXIT</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <label for="sectorFilter" class="toolbar-label">Sector</label>
+                    <select id="sectorFilter" class="form-select" aria-label="Filter by sector">
+                        <option value="all">All</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <strong>Public Signals</strong>
+            </div>
+            <div class="public-signals-table-container">
+                <table class="table table-hover align-middle signals-table mb-0">
+                    <thead>
+                        <tr>
+                            <th class="sno-col" rowspan="2">S.No</th>
+                            <th colspan="6">Stock Information</th>
+                            <th colspan="6">Technical Information</th>
+                        </tr>
+                        <tr>
+                            <th>Strategy</th>
+                            <th>Stock</th>
+                            <th>Sector</th>
+                            <th class="sortable-col" data-sort-key="sector_rank">Sector Rank<span class="sort-indicator"></span></th>
+                            <th>Signal</th>
+                            <th>Close</th>
+                            <th>EMA15</th>
+                            <th class="sortable-col" data-sort-key="adx">ADX<span class="sort-indicator"></span></th>
+                            <th class="sortable-col" data-sort-key="roc10">ROC10<span class="sort-indicator"></span></th>
+                            <th>DI P</th>
+                            <th>DI N</th>
+                            <th>Vol_MA20</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in stocks %}
+                        <tr
+                            data-stock-name="{{ s.stock|default:'' }}"
+                            data-sector="{{ s.sector|default:'' }}"
+                            data-signal="{{ s.signal|default:'' }}"
+                            data-strategy="{{ s.strategy|default:'BL Small Cap' }}"
+                            data-sector-rank="{{ s.sector_rank }}"
+                            data-adx="{{ s.adx }}"
+                            data-roc10="{{ s.roc10 }}"
+                        >
+                            <td class="sno-col"><span class="sno-value">{{ forloop.counter }}</span></td>
+                            <td>{{ s.strategy|default:"BL Small Cap" }}</td>
+                            <td>
+                                <div class="stock-with-sparkline">
+                                    <a class="stock-link" href="https://finance.yahoo.com/quote/{{ s.stock }}.NS" target="_blank" rel="noopener noreferrer">
+                                        {{ s.stock }}
+                                    </a>
+                                    <span class="sparkline-wrap" data-sparkline="{{ s.sparkline|join:',' }}" aria-hidden="true">
+                                        <svg class="sparkline-svg" viewBox="0 0 80 24" preserveAspectRatio="none"></svg>
+                                    </span>
+                                </div>
+                            </td>
+                            <td>{{ s.sector }}</td>
+                            <td>{{ s.sector_rank }}</td>
+                            <td>
+                                <span class="signal-pill {% if s.signal == 'STRONG BUY' %}signal-strong-buy{% elif s.signal == 'BUY' %}signal-buy{% elif s.signal == 'HOLD' %}signal-hold{% elif s.signal == 'EXIT' %}signal-exit{% endif %}">
+                                    {{ s.signal }}
+                                </span>
+                            </td>
+                            <td>{{ s.close }}</td>
+                            <td>{{ s.ema15 }}</td>
+                            <td>{{ s.adx }}</td>
+                            <td>{{ s.roc10 }}</td>
+                            <td>{% if s.di_plus == '' or s.di_plus == None %}-{% else %}{{ s.di_plus }}{% endif %}</td>
+                            <td>{% if s.di_minus == '' or s.di_minus == None %}-{% else %}{{ s.di_minus }}{% endif %}</td>
+                            <td>{% if s.vol_ma20 == '' or s.vol_ma20 == None %}-{% else %}{{ s.vol_ma20 }}{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="compliance-note" role="note" aria-label="Information and risk statement">
+            <p class="compliance-note-title">Information and Risk Statement</p>
+            <p class="compliance-note-text">This application provides market data, analytics, and informational insights only. Content on this platform is not an investment instruction. All trading actions are chosen solely by the user, and all associated outcomes remain the user's responsibility.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var searchInput = document.getElementById("signalsSearch");
+            var strategyFilter = document.getElementById("strategyFilter");
+            var signalFilter = document.getElementById("signalFilter");
+            var sectorFilter = document.getElementById("sectorFilter");
+            var rows = Array.from(document.querySelectorAll(".signals-table tbody tr"));
+            var currentSort = { key: "", direction: "desc" };
+
+            function parseNum(value) {
+                var n = Number(value);
+                return Number.isFinite(n) ? n : NaN;
+            }
+
+            function normalizeSignal(signal) {
+                var value = String(signal || "").trim().toUpperCase();
+                if (value === "STRONG BUY") return "BUY";
+                return value;
+            }
+
+            function initSectorOptions() {
+                if (!sectorFilter) return;
+                var sectors = new Set();
+                rows.forEach(function (row) {
+                    var sector = String(row.dataset.sector || "").trim();
+                    if (sector) sectors.add(sector);
+                });
+                Array.from(sectors).sort().forEach(function (sector) {
+                    var option = document.createElement("option");
+                    option.value = sector;
+                    option.textContent = sector;
+                    sectorFilter.appendChild(option);
+                });
+            }
+
+            function applyFilters() {
+                var query = String(searchInput ? searchInput.value : "").toLowerCase().trim();
+                var strategy = String(strategyFilter ? strategyFilter.value : "all").toLowerCase();
+                var signal = String(signalFilter ? signalFilter.value : "all").toUpperCase();
+                var sector = String(sectorFilter ? sectorFilter.value : "all").toLowerCase();
+                var noFilterActive = !query && strategy === "all" && signal === "ALL" && sector === "all";
+
+                if (noFilterActive) {
+                    rows.forEach(function (row) { row.style.display = ""; });
+                    updateSerialNumbers();
+                    return;
+                }
+
+                rows.forEach(function (row) {
+                    var stockName = String(row.dataset.stockName || "").toLowerCase();
+                    var sectorName = String(row.dataset.sector || "").toLowerCase();
+                    var signalName = String(row.dataset.signal || "").toLowerCase();
+                    var strategyName = String(row.dataset.strategy || "").toLowerCase();
+
+                    var queryMatch = !query || (stockName + " " + sectorName + " " + signalName).indexOf(query) !== -1;
+                    var strategyMatch = strategy === "all" || strategyName === strategy;
+                    var signalMatch = signal === "ALL" || normalizeSignal(row.dataset.signal) === signal;
+                    var sectorMatch = sector === "all" || sectorName === sector;
+
+                    row.style.display = (queryMatch && strategyMatch && signalMatch && sectorMatch) ? "" : "none";
+                });
+                updateSerialNumbers();
+            }
+
+            function updateSerialNumbers() {
+                var visibleIndex = 1;
+                rows.forEach(function (row) {
+                    var serialCell = row.querySelector(".sno-value");
+                    if (!serialCell) return;
+                    if (row.style.display === "none") {
+                        serialCell.textContent = "";
+                    } else {
+                        serialCell.textContent = visibleIndex;
+                        visibleIndex += 1;
+                    }
+                });
+            }
+
+            function updateSortIndicators(activeKey, direction) {
+                document.querySelectorAll(".signals-table thead th.sortable-col").forEach(function (th) {
+                    var ind = th.querySelector(".sort-indicator");
+                    if (!ind) return;
+                    if (th.dataset.sortKey === activeKey) {
+                        ind.textContent = direction === "desc" ? "\u2193" : "\u2191";
+                    } else {
+                        ind.textContent = "";
+                    }
+                });
+            }
+
+            function sortRows(sortKey) {
+                var tbody = document.querySelector(".signals-table tbody");
+                if (!tbody) return;
+                if (currentSort.key === sortKey) {
+                    currentSort.direction = currentSort.direction === "desc" ? "asc" : "desc";
+                } else {
+                    currentSort.key = sortKey;
+                    currentSort.direction = "desc";
+                }
+
+                rows.sort(function (a, b) {
+                    var keyMap = {
+                        sector_rank: "sectorRank",
+                        adx: "adx",
+                        roc10: "roc10"
+                    };
+                    var dataKey = keyMap[sortKey] || sortKey;
+                    var aVal = parseNum(a.dataset[dataKey]);
+                    var bVal = parseNum(b.dataset[dataKey]);
+                    var aMissing = !Number.isFinite(aVal);
+                    var bMissing = !Number.isFinite(bVal);
+                    if (aMissing && bMissing) return 0;
+                    if (aMissing) return 1;
+                    if (bMissing) return -1;
+                    return currentSort.direction === "desc" ? (bVal - aVal) : (aVal - bVal);
+                });
+
+                rows.forEach(function (row) { tbody.appendChild(row); });
+                updateSortIndicators(sortKey, currentSort.direction);
+                applyFilters();
+            }
+
+            function initSparklines() {
+                var ns = "http://www.w3.org/2000/svg";
+                var width = 80;
+                var height = 24;
+                var xPad = 1.5;
+                var yPad = 2.5;
+
+                document.querySelectorAll(".sparkline-wrap").forEach(function (wrap) {
+                    var svg = wrap.querySelector("svg");
+                    if (!svg) return;
+                    while (svg.firstChild) {
+                        svg.removeChild(svg.firstChild);
+                    }
+
+                    var raw = (wrap.dataset.sparkline || "").split(",");
+                    var values = raw
+                        .map(function (v) { return Number(v); })
+                        .filter(function (v) { return Number.isFinite(v); });
+                    if (values.length < 2) return;
+
+                    var first = values[0];
+                    var last = values[values.length - 1];
+                    var darkMode = document.body.classList.contains("dark-mode");
+                    var stroke = darkMode ? "#cbd5e1" : "#64748b";
+                    if (last > first) stroke = darkMode ? "#22c55e" : "#15803d";
+                    else if (last < first) stroke = darkMode ? "#f87171" : "#b91c1c";
+
+                    var minV = Math.min.apply(null, values);
+                    var maxV = Math.max.apply(null, values);
+                    var span = maxV - minV;
+                    if (span === 0) span = 1;
+
+                    var usableW = width - xPad * 2;
+                    var usableH = height - yPad * 2;
+                    var points = values.map(function (v, i) {
+                        var x = xPad + (i * usableW) / (values.length - 1);
+                        var norm = (v - minV) / span;
+                        var y = yPad + (1 - norm) * usableH;
+                        return x.toFixed(2) + "," + y.toFixed(2);
+                    }).join(" ");
+
+                    var polyline = document.createElementNS(ns, "polyline");
+                    polyline.setAttribute("points", points);
+                    polyline.setAttribute("fill", "none");
+                    polyline.setAttribute("stroke", stroke);
+                    polyline.setAttribute("stroke-width", "1.7");
+                    polyline.setAttribute("stroke-linecap", "round");
+                    polyline.setAttribute("stroke-linejoin", "round");
+                    svg.appendChild(polyline);
+                });
+            }
+
+            if (searchInput) searchInput.addEventListener("input", applyFilters);
+            if (strategyFilter) strategyFilter.addEventListener("change", applyFilters);
+            if (signalFilter) signalFilter.addEventListener("change", applyFilters);
+            if (sectorFilter) sectorFilter.addEventListener("change", applyFilters);
+
+            document.querySelectorAll(".signals-table thead th.sortable-col").forEach(function (th) {
+                th.addEventListener("click", function () {
+                    var key = th.dataset.sortKey;
+                    if (!key) return;
+                    sortRows(key);
+                });
+            });
+
+            initSectorOptions();
+            applyFilters();
+            updateSerialNumbers();
+            initSparklines();
+        });
+    </script>
+</body>
+</html>
+
+
