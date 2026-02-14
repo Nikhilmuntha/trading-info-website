@@ -23,6 +23,7 @@ CACHE_TIMEOUT_SECONDS = 900  # 15 minutes
 SIGNALS_CACHE_KEY = "signals_df"
 MARKET_REGIME_CACHE_KEY = "market_regime"
 SIGNALS_CACHE_META_KEY = "signals_df_meta"
+BREADTH_CACHE_KEY = "market_breadth_payload"
 
 
 ALERTS_FILE = r"C:\Users\nikhi\OneDrive\Desktop\Vamshi_Stock_project\Alerts23.xlsx"
@@ -37,6 +38,21 @@ SECTOR_RANKS = {
     "METALS": 2,
     "ENERGY": 3,
 }
+
+# NIFTY 50 universe used to compute market-wide advance/decline breadth.
+NIFTY50_TICKERS = [
+    "ADANIENT.NS", "ADANIPORTS.NS", "APOLLOHOSP.NS", "ASIANPAINT.NS", "AXISBANK.NS",
+    "BAJAJ-AUTO.NS", "BAJFINANCE.NS", "BAJAJFINSV.NS", "BEL.NS", "BHARTIARTL.NS",
+    "BPCL.NS", "BRITANNIA.NS", "CIPLA.NS", "COALINDIA.NS", "DRREDDY.NS",
+    "EICHERMOT.NS", "ETERNAL.NS", "GRASIM.NS", "HCLTECH.NS", "HDFCBANK.NS",
+    "HDFCLIFE.NS", "HEROMOTOCO.NS", "HINDALCO.NS", "HINDUNILVR.NS", "ICICIBANK.NS",
+    "INDUSINDBK.NS", "INFY.NS", "ITC.NS", "JIOFIN.NS", "JSWSTEEL.NS",
+    "KOTAKBANK.NS", "LT.NS", "M&M.NS", "MARUTI.NS", "NESTLEIND.NS",
+    "NTPC.NS", "ONGC.NS", "POWERGRID.NS", "RELIANCE.NS", "SBILIFE.NS",
+    "SHRIRAMFIN.NS", "SBIN.NS", "SUNPHARMA.NS", "TCS.NS", "TATACONSUM.NS",
+    "TATAMOTORS.NS", "TATASTEEL.NS", "TECHM.NS", "TITAN.NS", "TRENT.NS",
+    "ULTRACEMCO.NS", "WIPRO.NS",
+]
 
 
 def load_tickers_from_excel():
@@ -281,6 +297,51 @@ def _tickers_signature(tickers) -> str:
     return hashlib.md5(tickers_signature.encode("utf-8")).hexdigest()
 
 
+def _compute_market_breadth(force_refresh=False):
+    if not force_refresh:
+        cached = cache.get(BREADTH_CACHE_KEY)
+        if isinstance(cached, dict):
+            return cached
+
+    adv = 0
+    dec = 0
+
+    for ticker in NIFTY50_TICKERS:
+        cache_key = f"yf_hist:{ticker}:period=1mo:auto_adjust=0"
+        df = None if force_refresh else cache.get(cache_key)
+        if df is None:
+            try:
+                df = yf.download(ticker, period="1mo", progress=False, auto_adjust=False)
+            except Exception:
+                df = pd.DataFrame()
+            cache.set(cache_key, df, timeout=CACHE_TIMEOUT_SECONDS)
+        else:
+            df = df.copy()
+
+        if getattr(df, "empty", True):
+            continue
+
+        normalized = _normalize_ohlcv_columns(df)
+        if "Close" not in normalized.columns:
+            continue
+
+        close_series = pd.to_numeric(_as_series(normalized, "Close"), errors="coerce").dropna()
+        if len(close_series) < 2:
+            continue
+
+        prev_close = float(close_series.iloc[-2])
+        latest_close = float(close_series.iloc[-1])
+        if latest_close > prev_close:
+            adv += 1
+        elif latest_close < prev_close:
+            dec += 1
+
+    adr = round(adv / dec, 3) if dec != 0 else (float("inf") if adv > 0 else 0.0)
+    payload = {"adv": adv, "dec": dec, "adr": adr}
+    cache.set(BREADTH_CACHE_KEY, payload, timeout=CACHE_TIMEOUT_SECONDS)
+    return payload
+
+
 def _compute_market_snapshot(tickers, force_refresh=False):
     if not tickers:
         tickers = [{"ticker": "RELIANCE.NS", "sector": "Unknown"}]
@@ -312,8 +373,8 @@ def _compute_market_snapshot(tickers, force_refresh=False):
             }
 
     stocks = []
-    adv = 0
-    dec = 0
+    watchlist_adv = 0
+    watchlist_dec = 0
     reg = "VOLATILE"
     reason = "Mixed Data"
     adr = 0.0
@@ -361,9 +422,9 @@ def _compute_market_snapshot(tickers, force_refresh=False):
         prev = {k: float(valid.iloc[-2][k]) for k in REQUIRED_FEATURE_COLUMNS}
 
         if latest["Close"] > prev["Close"]:
-            adv += 1
+            watchlist_adv += 1
         elif latest["Close"] < prev["Close"]:
-            dec += 1
+            watchlist_dec += 1
 
         signal = compute_signal(
             latest,
@@ -397,7 +458,16 @@ def _compute_market_snapshot(tickers, force_refresh=False):
             }
         )
 
-    adr = round(adv / dec, 3) if dec != 0 else (float("inf") if adv > 0 else 0.0)
+    breadth_payload = _compute_market_breadth(force_refresh=force_refresh)
+    adv = int(breadth_payload.get("adv", 0))
+    dec = int(breadth_payload.get("dec", 0))
+    adr = breadth_payload.get("adr", 0.0)
+
+    # Fallback only if breadth data could not be computed.
+    if adv == 0 and dec == 0:
+        adv = watchlist_adv
+        dec = watchlist_dec
+        adr = round(adv / dec, 3) if dec != 0 else (float("inf") if adv > 0 else 0.0)
 
     # Compute market regime summary once per snapshot.
     try:
